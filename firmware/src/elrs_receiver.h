@@ -23,9 +23,11 @@
 #include "elrs_uid.h"
 #include "elrs_identify.h"
 #include "lora_track.h"
+#include "pin_config.h"
 #include "pair_button.h"
-#include "servo_output.h"
+#include "channel_output.h"
 #include "crsf_output.h"
+#include "status_led.h"
 #include "esp_heap_caps.h"
 #include "hal/wdt_hal.h"
 #include "soc/rtc.h"
@@ -65,15 +67,18 @@
 #define RX_SWEEP_SAMPLES (RX_SWEEP_PAIRS / CHANNEL_DECIMATION)
 #define RX_QUALITY_STEP 16u
 
+#define RX_LED_US       300000 /* the status LED stays on this long after a packet */
+
 typedef struct {
-    bool pairing; /* asked for */
+    bool pairing;     /* asked for */
+    bool pairing_now; /* under way */
     bool mirror, automatic, counter_known, hybrid;
     uint8_t uid[4], sequence[ELRS_HOPS], counter, index;
     int32_t pace; /* what the transmitter's crystal adds to RX_PACKET_TIME */
     unsigned denominator, tried, received, failed, locks, longest_us, quality;
     int tuned;                 /* channel, or -1 */
     int64_t packet;            /* start of the packet with this counter, in RX_TIME_ONE */
-    int64_t end_us, search_us;
+    int64_t end_us, search_us, output_us;
     int64_t switch_heard_us[RX_SWITCHES]; /* 0 for never */
     uint16_t channels[ELRS_CHANNELS];
     iq16_t (*sweep)[RX_SWEEP_SAMPLES]; /* one recording for each packet of a hop */
@@ -115,7 +120,9 @@ static bool rx_active(elrs_rx_t *rx) {
     wdt_hal_write_protect_enable(&rx->watchdog);
     rx_pump(rx);
     if (pair_button_pressed()) rx->pairing = true;
-    if (rx->pairing || esp_timer_get_time() >= rx->end_us) return false;
+    const int64_t now = esp_timer_get_time();
+    status_led_show(rx->pairing_now ? LED_PAIRING : now - rx->output_us < RX_LED_US ? LED_RECEIVING : LED_OFF);
+    if (rx->pairing || now >= rx->end_us) return false;
     return !(rx->automatic ? burst_serial_waiting() : burst_serial_stop_requested());
 }
 
@@ -328,8 +335,9 @@ static void rx_output(elrs_rx_t *rx, const uint8_t *d) {
     memcpy(rx->channels, now, (rx->counter_known ? ELRS_CHANNELS : 5) * sizeof(now[0]));
     const unsigned turn = rx->hybrid ? d[6] >> 3 & 7u : rx_turn(rx->counter);
     if (rx->counter_known && turn < RX_SWITCHES) rx->switch_heard_us[turn] = esp_timer_get_time();
+    rx->output_us = esp_timer_get_time();
     if (rx_all_heard(rx)) {
-        servo_packet(rx->channels);
+        output_packet(rx->channels);
         crsf_packet(rx->channels, rx->quality * 100 / (RX_QUALITY_STEP * 255));
     }
     char line[128];
@@ -446,9 +454,10 @@ static bool rx_find(elrs_rx_t *rx) {
 /* Zero seconds is an automatic run. Without a UID it begins by pairing. Returns an error reply, or NULL. */
 static const char *rx_run(const uint8_t *uid, unsigned seconds) {
     elrs_rx_t *rx = &elrs_rx;
-    if (!servo_begin()) return "ERR servo\n";
+    if (!output_begin()) return "ERR outputs\n";
     crsf_begin();
     pair_button_begin();
+    status_led_begin();
     memset(rx, 0, sizeof(*rx));
     if (uid) rx_set_uid(rx, uid);
     rx->pairing = !uid;
@@ -470,7 +479,10 @@ static const char *rx_run(const uint8_t *uid, unsigned seconds) {
         rx->search_us = esp_timer_get_time();
         const bool pairing = rx->pairing;
         rx->pairing = false;
-        if (!(pairing ? rx_pair(rx) : rx_find(rx))) {
+        rx->pairing_now = pairing;
+        const bool found = pairing ? rx_pair(rx) : rx_find(rx);
+        rx->pairing_now = false;
+        if (!found) {
             if (!rx_active(rx) && !rx->pairing) break;
             continue;
         }
@@ -480,7 +492,8 @@ static const char *rx_run(const uint8_t *uid, unsigned seconds) {
         rx->locks++;
         if (!rx_follow(rx) && !rx->pairing) break;
     }
-    servo_end();
+    output_end();
+    status_led_show(LED_OFF);
     rx_watchdog(rx, false);
     heap_caps_free(rx->sweep);
     if (!rx->automatic) {
@@ -520,15 +533,19 @@ static bool elrs_receiver_command(const char *line) {
 static void elrs_receiver_autostart(void) {
     uint8_t uid[4];
     pair_button_begin();
+    status_led_begin();
     if (elrs_uid_load(uid))
         (void)rx_run(uid, 0);
-    else
+    else {
         while (!burst_serial_waiting()) {
+            status_led_show(LED_WAITING);
             if (pair_button_pressed()) {
                 (void)rx_run(NULL, 0);
                 break;
             }
             vTaskDelay(1);
         }
+        status_led_show(LED_OFF);
+    }
     memset(uid, 0, sizeof(uid));
 }

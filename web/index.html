@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>c3-elrs-rx pins</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1 data-text="title"></h1>
+      <p data-text="intro"></p>
+    </header>
+
+    <div class="bar">
+      <button id="connect" type="button" data-text="connect"></button>
+      <button id="reload" type="button" data-text="reload" disabled></button>
+      <button id="defaults" type="button" data-text="defaults"></button>
+      <button id="save" type="button" class="primary" data-text="save" disabled></button>
+    </div>
+    <p id="status" class="status" role="status"></p>
+
+    <section>
+      <h2 data-text="outputs"></h2>
+      <table id="outputs">
+        <thead>
+          <tr><th data-text="pin"></th><th data-text="channel"></th><th data-text="mode"></th><th data-text="rate"></th><th></th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <button id="add" type="button" data-text="addOutput"></button>
+      <p class="hint" data-text="modeHelp"></p>
+      <p id="usage" class="hint"></p>
+    </section>
+
+    <section>
+      <h2 data-text="others"></h2>
+      <div class="grid">
+        <label><span data-text="crsf"></span><select id="crsf"></select></label>
+        <label><span data-text="led"></span><select id="led"></select></label>
+        <label><span data-text="ledPolarity"></span><select id="ledPolarity"></select></label>
+        <label><span data-text="button"></span><select id="button"></select></label>
+      </div>
+      <p class="hint" data-text="bootPins"></p>
+    </section>
+
+    <p id="problem" class="problem" role="alert"></p>
+
+    <details>
+      <summary data-text="log"></summary>
+      <pre id="log"></pre>
+    </details>
+  </main>
+  <script src="strings.js"></script>
+  <script src="pin_map.js"></script>
+  <script src="board_link.js"></script>
+  <script src="pin_form.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

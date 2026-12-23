@@ -1,13 +1,14 @@
 diff --git a/main/CMakeLists.txt b/main/CMakeLists.txt
-index bb82010..ad38b2a 100644
+index bb82010..98b86c6 100644
 --- a/main/CMakeLists.txt
 +++ b/main/CMakeLists.txt
-@@ -39,6 +39,10 @@ elseif(NOT IDF_TARGET STREQUAL "esp32" AND NOT IDF_TARGET STREQUAL "esp32c2")
+@@ -39,6 +39,11 @@ elseif(NOT IDF_TARGET STREQUAL "esp32" AND NOT IDF_TARGET STREQUAL "esp32c2")
      list(APPEND dependencies esp_driver_usb_serial_jtag)
  endif()
  
 +if(IDF_TARGET STREQUAL "esp32c3")
-+    list(APPEND sources "${target_dir}/channel_filter.c" "${target_dir}/lora_track.c" "${target_dir}/elrs_link.c" "${target_dir}/elrs_identify.c" "${target_dir}/crsf.c")
++    list(APPEND sources "${target_dir}/channel_filter.c" "${target_dir}/lora_track.c" "${target_dir}/elrs_link.c" "${target_dir}/elrs_identify.c" "${target_dir}/crsf.c"
++         "${target_dir}/pin_map.c" "${target_dir}/output_signal.c")
 +    list(APPEND dependencies esp_driver_ledc esp_hal_wdt)
 +endif()
  if(IDF_TARGET STREQUAL "esp32s3" OR IDF_TARGET STREQUAL "esp32c3")
@@ -115,7 +116,7 @@ index 30e5363..1c6d22d 100644
   * owns the receiver: the other gets "ERR busy" until the owner sends RELEASE
   * or stays silent for five seconds. RELEASE itself is answered here. */
 diff --git a/main/targets/esp32c3/receiver.c b/main/targets/esp32c3/receiver.c
-index bda5892..21bd0ae 100644
+index bda5892..aa1305b 100644
 --- a/main/targets/esp32c3/receiver.c
 +++ b/main/targets/esp32c3/receiver.c
 @@ -153,6 +153,9 @@ static bool spectrum_acquire(unsigned n, unsigned rate, const uint32_t **data, u
@@ -128,18 +129,19 @@ index bda5892..21bd0ae 100644
  
  static bool capture(unsigned n, unsigned divider, unsigned format) {
      unsigned elapsed;
-@@ -170,6 +173,10 @@ static bool capture(unsigned n, unsigned divider, unsigned format) {
+@@ -170,6 +173,11 @@ static bool capture(unsigned n, unsigned divider, unsigned format) {
  static void handle_command(char *line) {
      if (burst_version_command(line)) return;
      if (burst_gpio_command(line)) return;
 +    if (long_command(line)) return;
 +    if (hop_command(line)) return;
 +    if (elrs_uid_command(line)) return;
++    if (pin_config_command(line)) return;
 +    if (elrs_receiver_command(line)) return;
  #ifdef RING_PROBE
      if (ring_probe_command(line)) return;
  #endif
-@@ -229,5 +236,6 @@ void app_main(void) {
+@@ -229,5 +237,6 @@ void app_main(void) {
      (void)usb_serial_jtag_wait_tx_done(pdMS_TO_TICKS(100));
      ESP_ERROR_CHECK(usb_serial_jtag_driver_uninstall());
      burst_serial_init();

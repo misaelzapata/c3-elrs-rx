@@ -8,7 +8,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SOURCES, TESTS, BUILD = ROOT / "firmware" / "src", ROOT / "tests" / "firmware", ROOT / "build" / "firmware"
 PORTABLE = [SOURCES / name for name in ("channel_filter.c", "lora_track.c", "elrs_link.c", "elrs_identify.c")]
-BOARD_ONLY = r'#include "(elrs_uid|pair_button|servo_output|crsf_output|esp_system|esp_heap_caps|hal/wdt_hal|soc/rtc)\.h"\n'
+BOARD_ONLY = (r'#include "(elrs_uid|pin_config|pair_button|channel_output|crsf_output|status_led|esp_system|'
+              r'esp_heap_caps|hal/wdt_hal|soc/rtc)\.h"\n')
 PACKETS = 40
 SEEDS = range(1, 7)
 LOCKS = 2  # at the start, and after the three seconds without signal

@@ -88,9 +88,9 @@ static bool burst_serial_stop_requested(void) { return false; }
 static size_t burst_serial_try_send(const void *data, size_t size) { return fwrite(data, 1, size, stdout); }
 static void reply(const char *text) { fputs(text, stdout); }
 
-static bool servo_begin(void) { return true; }
-static void servo_end(void) {}
-static void servo_packet(const uint16_t us[ELRS_CHANNELS]) {
+static bool output_begin(void) { return true; }
+static void output_end(void) {}
+static void output_packet(const uint16_t us[ELRS_CHANNELS]) {
     if (!outputs++) first_output_us = now_us;
     for (unsigned i = 0; i < 9; i++) wrong_values += abs(us[i] - expected_channels[i]) > 9;
 }
@@ -108,6 +108,9 @@ static bool elrs_uid_save(const uint8_t *uid) {
     memcpy(stored_uid, uid, 4);
     return true;
 }
+typedef enum { LED_OFF, LED_WAITING, LED_PAIRING, LED_RECEIVING } led_mode_t;
+static void status_led_begin(void) {}
+static void status_led_show(led_mode_t mode) { (void)mode; }
 static void pair_button_begin(void) {}
 static bool pair_button_pressed(void) {
     if (now_us < press_button_us) return false;

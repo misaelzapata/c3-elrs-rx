@@ -1,19 +1,22 @@
-/* The BOOT button of the board, which starts pairing. Included by elrs_receiver.h. */
+/* The pairing button, on the pin of the assignment (pin_map.h): BOOT by default. Included by elrs_receiver.h. */
 #include "driver/gpio.h"
 
-#define PAIR_BUTTON  GPIO_NUM_9 /* low when pressed */
-#define PAIR_PRESSED 3          /* checks in a row */
+#define PAIR_PRESSED 3 /* checks in a row */
+
+static bool pair_button_ours;
 
 static void pair_button_begin(void) {
-    const gpio_config_t button = {.pin_bit_mask = 1ull << PAIR_BUTTON,
+    const uint8_t pin = pin_config()->button;
+    if (pair_button_ours || pin == PIN_NONE || !burst_gpio_claim(pin)) return;
+    const gpio_config_t button = {.pin_bit_mask = 1ull << pin,
                                   .mode = GPIO_MODE_INPUT,
                                   .pull_up_en = GPIO_PULLUP_ENABLE};
-    gpio_config(&button);
+    pair_button_ours = gpio_config(&button) == ESP_OK;
 }
-/* True once for each press. */
+/* True once for each press. The pin is low while the button is pressed. */
 static bool pair_button_pressed(void) {
     static uint8_t held;
-    if (gpio_get_level(PAIR_BUTTON)) {
+    if (!pair_button_ours || gpio_get_level(pin_config()->button)) {
         held = 0;
         return false;
     }
