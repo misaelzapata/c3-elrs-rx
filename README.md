@@ -9,10 +9,16 @@
 listening to it, from the board's own BOOT button and without the binding phrase. A web page sets
 what each pin does.
 
-[![An ESP32-C3 receiving a LiteRadio 3](docs/demo.webp)](docs/how-it-works.md)
+## Two servos on one ESP32-C3
 
-*Packets that an ESP32-C3 records from a BETAFPV LiteRadio 3, drawn on a computer.
-[How it works](docs/how-it-works.md).*
+[![A BETAFPV LiteRadio 3 controlling two blue servos on one ESP32-C3](docs/IMG_7111.webp)](https://github.com/misaelzapata/c3-elrs-rx/raw/refs/heads/main/docs/IMG_7111.mp4)
+
+**[Download the full video with sound (MP4, 27 s)](https://github.com/misaelzapata/c3-elrs-rx/raw/refs/heads/main/docs/IMG_7111.mp4)** · [Switch and pin settings](#two-servo-setup)
+
+Each three-position switch on the LiteRadio 3 moves a different servo. In the full recording,
+watch the white arm on the left at **0:16** and the servo on the right at **0:21**.
+
+## How it works
 
 ExpressLRS receivers normally pair a microcontroller with a dedicated LoRa radio chip. This one has
 none: the ESP32-C3 records raw samples with its own 2.4 GHz Wi-Fi receiver, demodulates the LoRa
@@ -36,6 +42,30 @@ flowchart LR
     decode --> led["Status LED"]
 ```
 
+<details>
+<summary>See the packets decoded from a LiteRadio 3 recording</summary>
+
+[![An ESP32-C3 receiving a LiteRadio 3](docs/demo.webp)](docs/how-it-works.md)
+
+*Packets that an ESP32-C3 records from a BETAFPV LiteRadio 3, drawn on a computer.
+[How it works](docs/how-it-works.md).*
+
+</details>
+
+## Two-servo setup
+
+Hold the LiteRadio 3 with the sticks facing you. The two long switches closest to the sticks
+each have three positions. The [bench test](#two-servos-on-one-esp32-c3) used these assignments.
+
+| Switch | Channel | Signal pin | Output |
+| --- | --- | --- | --- |
+| Left · SB | AUX2 · CH6 | GPIO 0 | Servo, 50 Hz |
+| Right · SC | AUX3 · CH7 | GPIO 1 | Servo, 50 Hz |
+
+On the [pin page](#choose-the-pins), replace the default servo rows with these two and select
+**Save and restart**. Power the servos from a separate supply rated for both and connect its
+ground to the ESP32-C3 ground.
+
 ## Default pins
 
 | Pin | Function | On a LiteRadio 3 |
@@ -53,8 +83,7 @@ flowchart LR
 Servo outputs run at 50 Hz. These pins match the Seeed Studio XIAO ESP32C3, and many small C3 boards
 have their blue LED on GPIO 8.
 
-Power servos from their own 5 V supply and connect its ground to the board's. Two small servos on the
-board's own supply can pull its voltage low enough that it restarts.
+For two servos on the LiteRadio switches, use the [bench settings](#two-servo-setup) above.
 
 ## Choose the pins
 
@@ -156,15 +185,12 @@ Measured following a paired BETAFPV LiteRadio 3 at 250 Hz:
 | Requested packets received | 99% |
 | Time to find the radio | Usually 1 to 5 seconds |
 
-Servo outputs were tried with one servo. CRSF has only been checked in software, and nothing here has
-been flown.
+Both servos responded independently to SB and SC on a single receiver.
+[See the bench test](#two-servos-on-one-esp32-c3).
 
-Not yet confirmed on a board:
-
-- **Pairing from the BOOT button with a real radio.** It passes against a simulated radio with a random
-  UID, with and without lost packets.
-- **The pin page, PWM and on/off outputs, and the status LED.** The page passes in a headless Chrome
-  against a simulated board, and the board's pin commands pass on a computer.
+The automated tests cover BOOT pairing with a simulated radio, the pin page with a simulated
+board in Chrome, and the pin commands and output signals on a computer. CRSF has only been
+tested in software. All hardware tests were on the bench.
 
 ## Build it yourself
 

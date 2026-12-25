@@ -96,9 +96,13 @@ Outputs stay low until the first packet. One second after the last packet, outpu
 throttle go to 988 µs, other servo and PWM outputs to the middle, on/off outputs turn off, and CRSF stops so the flight
 controller applies its own failsafe.
 
+In the [two-servo bench test](../README.md#two-servos-on-one-esp32-c3), the left three-position
+switch on the LiteRadio 3 (SB, CH6) controlled GPIO 0. The right switch (SC, CH7) controlled
+GPIO 1. Both outputs ran at 50 Hz, and each servo moved independently.
+See the [pin assignments](../README.md#two-servo-setup).
+
 ## Limits
 
 - Only 250 Hz links in Wide switch mode.
 - The board receives about one packet in three and sends no telemetry back to the radio.
-- Servo outputs were tried with one servo. CRSF has only been checked in software.
-- Nothing here has been flown.
+- CRSF has only been tested in software. Hardware tests were limited to the bench.
